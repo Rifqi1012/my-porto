@@ -1,13 +1,19 @@
-import { useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { PROFILE, SOCIAL_LINKS } from "../data/portfolio";
-import { useRevealOnScroll } from "../hooks/useRevealOnScroll";
+import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { SOCIAL_LINKS } from '../data/portfolio';
+import { getProfile, UI_COPY } from '../data/translations';
+import type { LanguageCode } from '../hooks/useLanguage';
+import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 import {
   AlertIcon,
   ArrowUpIcon,
   ArrowUpRightIcon,
   CheckIcon,
   CopyIcon,
-} from "./Icons";
+} from './Icons';
+
+interface ContactFooterSectionProps {
+  language: LanguageCode;
+}
 
 interface FormValues {
   name: string;
@@ -21,36 +27,36 @@ interface FormErrors {
   message?: string;
 }
 
-type SubmitState = "idle" | "submitting" | "success" | "error";
+type SubmitState = 'idle' | 'submitting' | 'success' | 'error';
 
 const INITIAL_VALUES: FormValues = {
-  name: "",
-  email: "",
-  message: "",
+  name: '',
+  email: '',
+  message: '',
 };
 
 const CHANNEL_KANJI_MAP: Record<
   string,
   { kanji: string; code: string; numeral: string }
 > = {
-  email: { kanji: "郵", code: "DENSHIN // MAIL", numeral: "壱" },
-  github: { kanji: "源", code: "GENRYU // CODE", numeral: "弐" },
-  linkedin: { kanji: "脈", code: "JINMYAKU // NET", numeral: "参" },
-  instagram: { kanji: "景", code: "FUKEI // VISUAL", numeral: "肆" },
+  email: { kanji: '郵', code: 'DENSHIN // MAIL', numeral: '壱' },
+  github: { kanji: '源', code: 'GENRYU // CODE', numeral: '弐' },
+  linkedin: { kanji: '脈', code: 'JINMYAKU // NET', numeral: '参' },
+  instagram: { kanji: '景', code: 'FUKEI // VISUAL', numeral: '肆' },
 };
 
 function resolveSocialUrl(
   id: string,
   handle: string,
-  url?: string | null,
+  url?: string | null
 ): string | null {
-  const rawUrl = (url || "").trim();
-  if (rawUrl && !rawUrl.includes("[") && !rawUrl.includes("]")) {
+  const rawUrl = (url || '').trim();
+  if (rawUrl && !rawUrl.includes('[') && !rawUrl.includes(']')) {
     return /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
   }
 
-  const rawHandle = (handle || "").trim();
-  if (!rawHandle || rawHandle.includes("[") || rawHandle.includes("]")) {
+  const rawHandle = (handle || '').trim();
+  if (!rawHandle || rawHandle.includes('[') || rawHandle.includes(']')) {
     return null;
   }
 
@@ -59,62 +65,63 @@ function resolveSocialUrl(
   }
 
   if (
-    rawHandle.includes("github.com") ||
-    rawHandle.includes("linkedin.com") ||
-    rawHandle.includes("instagram.com") ||
-    rawHandle.includes(".")
+    rawHandle.includes('github.com') ||
+    rawHandle.includes('linkedin.com') ||
+    rawHandle.includes('instagram.com') ||
+    rawHandle.includes('.')
   ) {
-    return `https://${rawHandle.replace(/^\/+/, "")}`;
+    return `https://${rawHandle.replace(/^\/+/, '')}`;
   }
 
-  const cleanUser = rawHandle.replace(/^@/, "");
+  const cleanUser = rawHandle.replace(/^@/, '');
   const key = id.toLowerCase();
-  if (key === "github") return `https://github.com/${cleanUser}`;
-  if (key === "linkedin") return `https://linkedin.com/in/${cleanUser}`;
-  if (key === "instagram") return `https://instagram.com/${cleanUser}`;
+  if (key === 'github') return `https://github.com/${cleanUser}`;
+  if (key === 'linkedin') return `https://linkedin.com/in/${cleanUser}`;
+  if (key === 'instagram') return `https://instagram.com/${cleanUser}`;
   return `https://${cleanUser}`;
 }
 
-export function ContactFooterSection() {
+export function ContactFooterSection({ language }: ContactFooterSectionProps) {
+  const profile = getProfile(language);
+  const copy = UI_COPY[language].contact;
+
   const [formOpen, setFormOpen] = useState(false);
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submitState, setSubmitState] = useState<SubmitState>("idle");
+  const [submitState, setSubmitState] = useState<SubmitState>('idle');
   const [copied, setCopied] = useState(false);
-  const [copyFeedback, setCopyFeedback] = useState("");
+  const [copyFeedback, setCopyFeedback] = useState('');
 
   const nameRef = useRef<HTMLInputElement | null>(null);
   const emailRef = useRef<HTMLInputElement | null>(null);
   const messageRef = useRef<HTMLTextAreaElement | null>(null);
   const { ref, revealState } = useRevealOnScroll<HTMLElement>();
-  const isVisible = revealState === "visible";
+  const isVisible = revealState === 'visible';
   const year = new Date().getFullYear();
-  const wordmarkChars = Array.from(PROFILE.displayWordmark);
+  const wordmarkChars = Array.from(profile.displayWordmark);
 
   const validate = (draft: FormValues): FormErrors => {
     const next: FormErrors = {};
     if (draft.name.trim().length < 2) {
-      next.name = "Masukkan nama minimal 2 karakter.";
+      next.name = copy.errName;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
-      next.email = "Masukkan alamat email yang valid (contoh: nama@email.com).";
+      next.email = copy.errEmail;
     }
     if (draft.message.trim().length < 10) {
-      next.message = "Tulis pesan minimal 10 karakter agar konteksnya jelas.";
+      next.message = copy.errMessage;
     }
     return next;
   };
 
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(PROFILE.email);
+      await navigator.clipboard.writeText(profile.email);
       setCopied(true);
-      setCopyFeedback(`Alamat email ${PROFILE.email} disalin ke papan klip.`);
+      setCopyFeedback(copy.copySuccess(profile.email));
       window.setTimeout(() => setCopied(false), 2600);
     } catch {
-      setCopyFeedback(
-        `Salin otomatis tidak tersedia. Gunakan ${PROFILE.email} secara langsung.`,
-      );
+      setCopyFeedback(copy.copyFallback(profile.email));
     }
   };
 
@@ -130,16 +137,16 @@ export function ContactFooterSection() {
       return;
     }
 
-    setSubmitState("submitting");
+    setSubmitState('submitting');
     window.setTimeout(() => {
-      setSubmitState("success");
+      setSubmitState('success');
     }, 400);
   };
 
-  const mailtoHref = `mailto:${PROFILE.email}?subject=${encodeURIComponent(
-    `Pesan Portofolio dari ${values.name.trim() || "Pengunjung"}`,
+  const mailtoHref = `mailto:${profile.email}?subject=${encodeURIComponent(
+    copy.mailtoSubject(values.name.trim())
   )}&body=${encodeURIComponent(
-    `Nama: ${values.name.trim()}\nEmail: ${values.email.trim()}\n\n${values.message.trim()}`,
+    copy.mailtoBody(values.name.trim(), values.email.trim(), values.message.trim())
   )}`;
 
   return (
@@ -149,7 +156,7 @@ export function ContactFooterSection() {
       className="contact-shoin-footer relative overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] pt-20 pb-28 text-[var(--ink-primary)] sm:pt-24 sm:pb-32"
     >
       <div className="page-shell">
-        {/* Minimalist Japanese Chapter Header Bar (aligned with 01 PROFIL & 02 PROYEK) */}
+        {/* Minimalist Japanese Chapter Header Bar */}
         <div className="flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-3.5">
           <div className="inline-flex items-center gap-2.5">
             <span
@@ -158,7 +165,7 @@ export function ContactFooterSection() {
               className="profile-chapter-seal"
             />
             <p className="font-mono-meta m-0 text-xs font-semibold tracking-[0.22em] text-[var(--ink-primary)] uppercase">
-              04 KONTAK
+              {copy.chapterLabel}
             </p>
             <span
               aria-hidden="true"
@@ -206,7 +213,7 @@ export function ContactFooterSection() {
                 className="hanga-daiji-seal"
               />
               <span className="font-mono-meta text-[10.5px] font-semibold tracking-[0.2em] text-[var(--ink-primary)] uppercase">
-                FUMI-BAKO // KOTAK KORESPONDENSI
+                {copy.pavilionHeader}
               </span>
             </div>
 
@@ -224,12 +231,12 @@ export function ContactFooterSection() {
             <div className="inline-flex items-center gap-2">
               <span aria-hidden="true" className="koseki-status-dot" />
               <span className="font-mono-meta text-[10px] font-semibold tracking-[0.18em] text-[var(--ink-primary)] uppercase">
-                TERBUKA UNTUK KOLABORASI
+                {copy.openStatus}
               </span>
             </div>
           </div>
 
-          {/* Main 2-Wing Japanese Dispatch Layout (7 cols Greeting & Dispatch + 5 cols Ema/Kifuda Channel Rack) */}
+          {/* Main 2-Wing Japanese Dispatch Layout */}
           <div className="grid grid-cols-1 items-stretch gap-0 lg:grid-cols-12">
             {/* Left Wing (7 cols): Ceremonial Greeting, Direct Hikyaku Email Plaque, & Action Triggers */}
             <div className="relative flex flex-col justify-between gap-7 border-b border-[var(--border-hairline)] p-6 sm:p-8 lg:col-span-7 lg:border-r lg:border-b-0">
@@ -270,26 +277,26 @@ export function ContactFooterSection() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="font-mono-meta m-0 text-[10px] tracking-[0.24em] text-[var(--ink-secondary)] uppercase">
-                      [ICHI-GO ICHI-E // 一期一会 ・ DISKUSI &amp; PROYEK]
+                      {copy.eyebrow}
                     </p>
 
                     <h2 className="font-editorial m-0 mt-2 text-[clamp(2.35rem,5vw,4.35rem)] font-medium leading-[1.02] tracking-[-0.02em] text-[var(--ink-primary)]">
                       <span className="split-mask block">
                         <span
                           className="split-line"
-                          data-entered={isVisible ? "true" : "false"}
-                          style={{ "--stagger": "60ms" } as CSSProperties}
+                          data-entered={isVisible ? 'true' : 'false'}
+                          style={{ '--stagger': '60ms' } as CSSProperties}
                         >
-                          Terima kasih sudah
+                          {copy.headingLine1}
                         </span>
                       </span>
                       <span className="split-mask mt-0.5 block">
                         <span
                           className="split-line italic font-normal"
-                          data-entered={isVisible ? "true" : "false"}
-                          style={{ "--stagger": "160ms" } as CSSProperties}
+                          data-entered={isVisible ? 'true' : 'false'}
+                          style={{ '--stagger': '160ms' } as CSSProperties}
                         >
-                          mampir!
+                          {copy.headingLine2}
                         </span>
                       </span>
                     </h2>
@@ -304,15 +311,14 @@ export function ContactFooterSection() {
                 </div>
 
                 <p className="m-0 mt-4 max-w-[48ch] text-sm leading-[1.8] text-[var(--ink-secondary)] sm:text-[0.95rem]">
-                  Tertarik mendiskusikan pengembangan aplikasi web{" "}
-                  <em>full-stack</em>, arsitektur sistem, atau peluang
-                  kolaborasi baru? Kirimkan surat langsung melalui plakat di
-                  bawah ini.
+                  {copy.introPre}
+                  <em>{copy.introEm}</em>
+                  {copy.introPost}
                 </p>
 
                 {/* Direct Hikyaku (飛脚) Official Email Seal Plaque */}
                 <a
-                  href={`mailto:${PROFILE.email}`}
+                  href={`mailto:${profile.email}`}
                   className="contact-hikyaku-box group mt-6 flex min-h-[60px] flex-wrap items-center justify-between gap-3 p-3.5 no-underline transition-colors hover:bg-[var(--bg-hover)] sm:p-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
@@ -323,10 +329,10 @@ export function ContactFooterSection() {
                     />
                     <div className="min-w-0">
                       <span className="font-mono-meta block text-[9px] tracking-[0.22em] text-[var(--ink-secondary)] uppercase">
-                        SURAT LANGSUNG // DENSHIN
+                        {copy.directMailLabel}
                       </span>
                       <span className="font-mono-meta block truncate text-xs font-semibold tracking-[0.06em] text-[var(--ink-primary)] group-hover:underline sm:text-sm">
-                        {PROFILE.email}
+                        {profile.email}
                       </span>
                     </div>
                   </div>
@@ -352,14 +358,10 @@ export function ContactFooterSection() {
                   >
                     <span
                       aria-hidden="true"
-                      data-kanji={formOpen ? "閉" : "文"}
+                      data-kanji={formOpen ? '閉' : '文'}
                       className="hanga-action-seal"
                     />
-                    <span>
-                      {formOpen
-                        ? "Tutup Formulir Pesan"
-                        : "Buka Formulir Pesan"}
-                    </span>
+                    <span>{formOpen ? copy.closeForm : copy.openForm}</span>
                   </button>
 
                   <button
@@ -369,13 +371,11 @@ export function ContactFooterSection() {
                   >
                     <span
                       aria-hidden="true"
-                      data-kanji={copied ? "済" : "写"}
+                      data-kanji={copied ? '済' : '写'}
                       className="hanga-action-seal"
                     />
                     {copied ? <CheckIcon /> : <CopyIcon />}
-                    <span>
-                      {copied ? "Email Tersalin" : "Salin Alamat Email"}
-                    </span>
+                    <span>{copied ? copy.emailCopied : copy.copyEmail}</span>
                   </button>
                 </div>
 
@@ -400,7 +400,7 @@ export function ContactFooterSection() {
                       className="koseki-mini-seal"
                     />
                     <span className="font-mono-meta text-[10px] font-semibold tracking-[0.2em] text-[var(--ink-primary)] uppercase">
-                      KANAL KOMUNIKASI
+                      {copy.channelsHeader}
                     </span>
                   </div>
                   <span
@@ -415,7 +415,7 @@ export function ContactFooterSection() {
                 <div className="mt-4 flex flex-col gap-2.5">
                   {/* 01 Email Kifuda Plaque */}
                   <a
-                    href={`mailto:${PROFILE.email}`}
+                    href={`mailto:${profile.email}`}
                     className="contact-kifuda-tile group no-underline"
                   >
                     <div className="flex min-w-0 items-center gap-3">
@@ -438,7 +438,7 @@ export function ContactFooterSection() {
 
                     <div className="inline-flex items-center gap-2">
                       <span className="font-mono-meta hidden text-[10px] tracking-[0.12em] opacity-75 sm:inline">
-                        KIRIM SURAT
+                        {copy.sendMailLabel}
                       </span>
                       <ArrowUpRightIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </div>
@@ -447,15 +447,15 @@ export function ContactFooterSection() {
                   {/* 02..04 Social Kifuda Plaques from SOCIAL_LINKS */}
                   {SOCIAL_LINKS.map((item, idx) => {
                     const meta = CHANNEL_KANJI_MAP[item.id.toLowerCase()] ?? {
-                      kanji: "印",
+                      kanji: '印',
                       code: `CHANNEL // 0${idx + 2}`,
-                      numeral: "弐",
+                      numeral: '弐',
                     };
                     const numStr = `0${idx + 2}`;
                     const resolvedHref = resolveSocialUrl(
                       item.id,
                       item.handle,
-                      item.url,
+                      item.url
                     );
 
                     if (resolvedHref) {
@@ -484,7 +484,7 @@ export function ContactFooterSection() {
                           </div>
 
                           <div className="inline-flex items-center gap-2">
-                            <span className="font-mono-meta hidden truncate max-w-[11rem] text-[10px] tracking-[0.06em] opacity-75 sm:inline">
+                            <span className="font-mono-meta hidden max-w-[11rem] truncate text-[10px] tracking-[0.06em] opacity-75 sm:inline">
                               {item.handle}
                             </span>
                             <ArrowUpRightIcon className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -529,7 +529,7 @@ export function ContactFooterSection() {
                 className="font-mono-meta mt-6 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3 text-[9.5px] tracking-[0.18em] text-[var(--ink-secondary)]"
               >
                 <span>KIFUDA-KAKE // 木札掛け</span>
-                <span>04 KANAL</span>
+                <span>{copy.channelsCount}</span>
               </div>
             </div>
           </div>
@@ -547,7 +547,7 @@ export function ContactFooterSection() {
                 <div className="inline-flex items-center gap-2">
                   <span data-kanji="書" className="koseki-mini-seal" />
                   <span className="font-mono-meta text-[10px] font-semibold tracking-[0.22em] text-[var(--ink-primary)] uppercase">
-                    SHOIN FUMI // LEMBAR SURAT KORESPONDENSI
+                    {copy.formHeader}
                   </span>
                 </div>
                 <span className="font-mono-meta text-[10px] tracking-[0.18em] text-[var(--ink-secondary)]">
@@ -555,7 +555,7 @@ export function ContactFooterSection() {
                 </span>
               </div>
 
-              {submitState === "success" ? (
+              {submitState === 'success' ? (
                 <div
                   role="status"
                   aria-live="polite"
@@ -569,13 +569,12 @@ export function ContactFooterSection() {
                     />
                     <div>
                       <h3 className="font-editorial m-0 text-2xl font-semibold text-[var(--ink-primary)]">
-                        Pesan siap dikirim
+                        {copy.successTitle}
                       </h3>
                       <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                        Klik plakat di bawah untuk membuka draf email terisi
-                        otomatis ke{" "}
+                        {copy.successBodyPrefix}
                         <strong className="text-[var(--ink-primary)]">
-                          {PROFILE.email}
+                          {profile.email}
                         </strong>
                         .
                       </p>
@@ -589,18 +588,18 @@ export function ContactFooterSection() {
                             data-kanji="送"
                             className="hanga-action-seal"
                           />
-                          <span>Buka di Aplikasi Email</span>
+                          <span>{copy.openEmailApp}</span>
                         </a>
                         <button
                           type="button"
                           onClick={() => {
                             setValues(INITIAL_VALUES);
                             setErrors({});
-                            setSubmitState("idle");
+                            setSubmitState('idle');
                           }}
                           className="contact-secondary-plaque font-mono-meta inline-flex min-h-[44px] items-center gap-2 px-5 text-xs font-semibold tracking-[0.14em] uppercase"
                         >
-                          <span>Tulis Pesan Baru</span>
+                          <span>{copy.writeNew}</span>
                         </button>
                       </div>
                     </div>
@@ -619,7 +618,7 @@ export function ContactFooterSection() {
                           data-kanji="壱"
                           className="koseki-mini-seal !h-4 !w-4 !text-[8.5px]"
                         />
-                        <span>Nama Anda</span>
+                        <span>{copy.fieldName}</span>
                       </label>
                       <input
                         ref={nameRef}
@@ -636,10 +635,10 @@ export function ContactFooterSection() {
                           if (errors.name)
                             setErrors((prev) => ({ ...prev, name: undefined }));
                         }}
-                        placeholder="Nama lengkap Anda"
+                        placeholder={copy.fieldNamePlaceholder}
                         aria-invalid={Boolean(errors.name)}
                         aria-describedby={
-                          errors.name ? "contact-name-error" : undefined
+                          errors.name ? 'contact-name-error' : undefined
                         }
                         className="shoin-field-input"
                       />
@@ -665,7 +664,7 @@ export function ContactFooterSection() {
                           data-kanji="弐"
                           className="koseki-mini-seal !h-4 !w-4 !text-[8.5px]"
                         />
-                        <span>Alamat Email</span>
+                        <span>{copy.fieldEmail}</span>
                       </label>
                       <input
                         ref={emailRef}
@@ -685,10 +684,10 @@ export function ContactFooterSection() {
                               email: undefined,
                             }));
                         }}
-                        placeholder="nama@email.com"
+                        placeholder={copy.fieldEmailPlaceholder}
                         aria-invalid={Boolean(errors.email)}
                         aria-describedby={
-                          errors.email ? "contact-email-error" : undefined
+                          errors.email ? 'contact-email-error' : undefined
                         }
                         className="shoin-field-input"
                       />
@@ -715,7 +714,7 @@ export function ContactFooterSection() {
                         data-kanji="参"
                         className="koseki-mini-seal !h-4 !w-4 !text-[8.5px]"
                       />
-                      <span>Pesan</span>
+                      <span>{copy.fieldMessage}</span>
                     </label>
                     <textarea
                       ref={messageRef}
@@ -734,10 +733,10 @@ export function ContactFooterSection() {
                             message: undefined,
                           }));
                       }}
-                      placeholder="Ceritakan singkat proyek atau hal yang ingin didiskusikan..."
+                      placeholder={copy.fieldMessagePlaceholder}
                       aria-invalid={Boolean(errors.message)}
                       aria-describedby={
-                        errors.message ? "contact-message-error" : undefined
+                        errors.message ? 'contact-message-error' : undefined
                       }
                       className="shoin-field-input resize-y"
                     />
@@ -756,7 +755,7 @@ export function ContactFooterSection() {
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      disabled={submitState === "submitting"}
+                      disabled={submitState === 'submitting'}
                       className="hanga-action-plaque font-mono-meta inline-flex min-h-[46px] items-center gap-2.5 px-6 text-xs font-semibold tracking-[0.14em] uppercase disabled:opacity-55"
                     >
                       <span
@@ -765,9 +764,9 @@ export function ContactFooterSection() {
                         className="hanga-action-seal"
                       />
                       <span>
-                        {submitState === "submitting"
-                          ? "Menyiapkan pesan..."
-                          : "Siapkan Pesan"}
+                        {submitState === 'submitting'
+                          ? copy.submitting
+                          : copy.submit}
                       </span>
                     </button>
                   </div>
@@ -807,7 +806,7 @@ export function ContactFooterSection() {
               />
               <div>
                 <p className="font-mono-meta m-0 text-[11px] font-semibold tracking-[0.16em] text-[var(--ink-primary)] uppercase">
-                  {PROFILE.creditLine}
+                  {profile.creditLine}
                 </p>
                 <p className="font-mono-meta m-0 mt-0.5 text-[9.5px] tracking-[0.2em] text-[var(--ink-secondary)]">
                   OKU付 // COLOPHON &amp; SEAL REGISTRY
@@ -816,7 +815,7 @@ export function ContactFooterSection() {
             </div>
 
             <p className="font-editorial m-0 text-xl italic text-[var(--ink-primary)]">
-              {PROFILE.locationDate}
+              {profile.locationDate}
             </p>
 
             <a
@@ -828,7 +827,7 @@ export function ContactFooterSection() {
                 data-kanji="昇"
                 className="hanga-action-seal"
               />
-              <span>Kembali ke Atas</span>
+              <span>{copy.backToTop}</span>
               <ArrowUpIcon className="h-3.5 w-3.5" />
             </a>
           </div>
@@ -879,10 +878,10 @@ export function ContactFooterSection() {
               {wordmarkChars.map((char, idx) => {
                 const side =
                   idx === 0
-                    ? "left"
+                    ? 'left'
                     : idx === wordmarkChars.length - 1
-                      ? "right"
-                      : "center";
+                      ? 'right'
+                      : 'center';
                 return (
                   <span
                     key={`${char}-${idx}`}
@@ -891,12 +890,12 @@ export function ContactFooterSection() {
                   >
                     <span
                       className="split-char"
-                      data-entered={isVisible ? "true" : "false"}
+                      data-entered={isVisible ? 'true' : 'false'}
                       style={
-                        { "--stagger": `${120 + idx * 75}ms` } as CSSProperties
+                        { '--stagger': `${120 + idx * 75}ms` } as CSSProperties
                       }
                     >
-                      {char === " " ? "\u00A0" : char}
+                      {char === ' ' ? '\u00A0' : char}
                     </span>
                   </span>
                 );
@@ -907,7 +906,7 @@ export function ContactFooterSection() {
           {/* Bottom Colophon Seal Strip */}
           <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
             <span className="font-mono-meta text-[10.5px] tracking-[0.16em] text-[var(--ink-secondary)]">
-              &copy; {year} {PROFILE.name}
+              &copy; {year} {profile.name}
             </span>
 
             <div
@@ -922,7 +921,7 @@ export function ContactFooterSection() {
             </div>
 
             <span className="font-mono-meta text-[10.5px] tracking-[0.16em] text-[var(--ink-secondary)]">
-              EDISI 2026 // BANDUNG
+              {copy.editionFooter}
             </span>
           </div>
         </div>

@@ -1,24 +1,23 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { PROFILE } from '../data/portfolio';
+import { getProfile, UI_COPY } from '../data/translations';
+import type { LanguageCode } from '../hooks/useLanguage';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 import type { ThemeMode } from '../hooks/useTheme';
 import { preloadAndPinImage } from '../utils/assetCache';
 
 interface ProfileSectionProps {
   theme: ThemeMode;
+  language: LanguageCode;
 }
 
 const META_KANJI_MAP: Record<string, string> = {
   NAMA: '名',
+  NAME: '名',
   DOMISILI: '地',
+  LOCATION: '地',
   PERAN: '職',
+  ROLE: '職',
 };
-
-const CREDENTIAL_SEALS = [
-  { kanji: '学', label: 'S1 Teknik Informatika' },
-  { kanji: '証', label: 'BNSP Data Analyst' },
-  { kanji: '導', label: 'Full-Stack & Team Lead' },
-] as const;
 
 function ProfileKanaguCorner({ className }: { className: string }) {
   return (
@@ -46,7 +45,9 @@ function ProfileKanaguCorner({ className }: { className: string }) {
   );
 }
 
-export function ProfileSection({ theme }: ProfileSectionProps) {
+export function ProfileSection({ theme, language }: ProfileSectionProps) {
+  const profile = getProfile(language);
+  const copy = UI_COPY[language].profile;
   const { ref, revealState } = useRevealOnScroll<HTMLElement>();
   const { ref: figureRef, revealState: mediaReveal } =
     useRevealOnScroll<HTMLElement>();
@@ -57,20 +58,20 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
   const isMediaVisible = mediaReveal === 'visible' || isVisible;
   const portraitSrc =
     theme === 'dark'
-      ? PROFILE.profileVisual.darkSrc
-      : PROFILE.profileVisual.src;
+      ? profile.profileVisual.darkSrc
+      : profile.profileVisual.src;
 
-  const visibleMetadata = PROFILE.metadata.filter(
+  const visibleMetadata = profile.metadata.filter(
     (item) => item.label.trim().toUpperCase() !== 'KETERSEDIAAN'
   );
 
   useEffect(() => {
     const altSrc =
       theme === 'dark'
-        ? PROFILE.profileVisual.src
-        : PROFILE.profileVisual.darkSrc;
+        ? profile.profileVisual.src
+        : profile.profileVisual.darkSrc;
     void preloadAndPinImage(altSrc);
-  }, [theme]);
+  }, [theme, profile.profileVisual.src, profile.profileVisual.darkSrc]);
 
   // One-way scroll-triggered & scroll-paced Ninja Scroll (Shinobi Makimono) unroll:
   // Unrolls slowly (~4.6s frame-rate-independent duration) as you scroll into #profil, and stays permanently open once revealed.
@@ -187,7 +188,7 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
               className="profile-chapter-seal"
             />
             <p className="font-mono-meta m-0 text-xs font-semibold tracking-[0.22em] text-[var(--ink-primary)] uppercase">
-              01 PROFIL
+              {copy.chapterLabel}
             </p>
             <span
               aria-hidden="true"
@@ -201,7 +202,7 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
             aria-hidden="true"
             className="font-mono-meta flex items-center gap-2 text-[10px] tracking-[0.2em] text-[var(--ink-secondary)]"
           >
-            <span className="hidden sm:inline">GULUNGAN</span>
+            <span className="hidden sm:inline">{copy.scrollLabel}</span>
             <span
               ref={progressLabelRef}
               className="font-semibold text-[var(--ink-primary)]"
@@ -269,12 +270,12 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
                         className="koseki-mini-seal"
                       />
                       <span className="font-mono-meta text-[10px] font-semibold tracking-[0.2em] text-[var(--ink-secondary)]">
-                        POTRET PROFIL
+                        {copy.portraitHeader}
                       </span>
                     </div>
 
                     <span className="font-mono-meta text-[10px] tracking-[0.18em] text-[var(--ink-secondary)]">
-                      {PROFILE.portraitNoteRight}
+                      {profile.portraitNoteRight}
                     </span>
                   </div>
 
@@ -398,7 +399,7 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
                           {/* Wireframe Portrait Image (kept 100% static scale on hover so 1px wireframe lines never shimmer or vibrate) */}
                           <img
                             src={portraitSrc}
-                            alt={PROFILE.profileVisual.alt}
+                            alt={profile.profileVisual.alt}
                             width={720}
                             height={930}
                             decoding="async"
@@ -449,7 +450,7 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
 
                   {/* Minimalist Bottom Footer Bar (matches Right Wing) */}
                   <figcaption className="font-mono-meta flex h-[38px] shrink-0 items-center justify-between border-t border-[var(--border-hairline)] px-4 text-[10px] tracking-[0.18em] text-[var(--ink-secondary)] sm:px-5">
-                    <span>{PROFILE.portraitNoteLeft}</span>
+                    <span>{profile.portraitNoteLeft}</span>
                     <span>BANDUNG // ID</span>
                   </figcaption>
                 </div>
@@ -485,7 +486,7 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
                         className="koseki-mini-seal"
                       />
                       <span className="font-mono-meta text-[10px] font-semibold tracking-[0.2em] text-[var(--ink-secondary)]">
-                        RINGKASAN PROFIL
+                        {copy.summaryHeader}
                       </span>
                     </div>
 
@@ -501,7 +502,7 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <p className="font-mono-meta m-0 text-[10px] tracking-[0.24em] text-[var(--ink-secondary)] uppercase">
-                            PERKENALAN
+                            {copy.introEyebrow}
                           </p>
                           <h2 className="font-editorial m-0 mt-2 text-[clamp(2rem,3.4vw,2.85rem)] font-medium leading-[1.08] tracking-[-0.015em] text-[var(--ink-primary)]">
                             <span className="split-mask block">
@@ -510,7 +511,7 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
                                 data-entered={isVisible ? 'true' : 'false'}
                                 style={{ '--stagger': '60ms' } as CSSProperties}
                               >
-                                {PROFILE.greetingPrefix}
+                                {profile.greetingPrefix}
                               </span>
                             </span>
                             <span className="split-mask mt-0.5 block">
@@ -519,7 +520,7 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
                                 data-entered={isVisible ? 'true' : 'false'}
                                 style={{ '--stagger': '160ms' } as CSSProperties}
                               >
-                                {PROFILE.greetingItalic}
+                                {profile.greetingItalic}
                               </span>
                             </span>
                           </h2>
@@ -529,13 +530,13 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
                           aria-hidden="true"
                           className="koseki-vertical-watermark hidden lg:flex"
                         >
-                          <span data-kanji={PROFILE.displayWordmark} />
+                          <span data-kanji={profile.displayWordmark} />
                         </div>
                       </div>
 
                       {/* Clean Bio Paragraph (without heavy gray nested box) */}
                       <p className="m-0 mt-5 border-t border-[var(--border-hairline)] pt-5 text-[0.95rem] leading-[1.85] text-[var(--ink-secondary)] sm:text-base">
-                        {PROFILE.bio}
+                        {profile.bio}
                       </p>
 
                       {/* Three Minimalist Japanese Credential Seals */}
@@ -543,7 +544,7 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
                         aria-hidden="true"
                         className="mt-5 flex flex-wrap items-center gap-2"
                       >
-                        {CREDENTIAL_SEALS.map((cred) => (
+                        {copy.credentials.map((cred) => (
                           <span
                             key={cred.label}
                             className="koseki-credential-pill"
@@ -560,7 +561,7 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
                       </div>
                     </div>
 
-                    {/* Clean 3-Column Metadata Row (NAMA, DOMISILI, PERAN — KETERSEDIAAN removed) */}
+                    {/* Clean 3-Column Metadata Row */}
                     <dl className="m-0 grid grid-cols-1 gap-4 border-t border-[var(--border-hairline)] pt-5 sm:grid-cols-3">
                       {visibleMetadata.map((item) => {
                         const key = item.label.trim().toUpperCase();
@@ -595,8 +596,8 @@ export function ProfileSection({ theme }: ProfileSectionProps) {
                     aria-hidden="true"
                     className="font-mono-meta flex h-[38px] shrink-0 items-center justify-between border-t border-[var(--border-hairline)] px-5 text-[10px] tracking-[0.18em] text-[var(--ink-secondary)] sm:px-7"
                   >
-                    <span>BIODATA RESMI</span>
-                    <span>{PROFILE.verticalAccent} // 2026</span>
+                    <span>{copy.officialBioFooter}</span>
+                    <span>{profile.verticalAccent} // 2026</span>
                   </div>
                 </div>
               </div>

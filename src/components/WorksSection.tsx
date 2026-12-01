@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { PROJECTS } from '../data/portfolio';
+import { getProjects, UI_COPY } from '../data/translations';
+import type { LanguageCode } from '../hooks/useLanguage';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 import type { ProjectItem } from '../types/portfolio';
 import { ArrowUpRightIcon } from './Icons';
 
 interface WorksSectionProps {
+  language: LanguageCode;
   onSelectProject?: (project: ProjectItem, trigger: HTMLButtonElement) => void;
 }
 
@@ -21,7 +23,9 @@ const DAIJI_NUMERALS = [
   '拾',
 ] as const;
 
-export function WorksSection(_props: WorksSectionProps) {
+export function WorksSection({ language }: WorksSectionProps) {
+  const projects = getProjects(language);
+  const copy = UI_COPY[language].works;
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [enteredCards, setEnteredCards] = useState<Record<number, boolean>>({});
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
@@ -37,7 +41,7 @@ export function WorksSection(_props: WorksSectionProps) {
     ).matches;
     if (reducedMotion || typeof IntersectionObserver === 'undefined') {
       const all: Record<number, boolean> = {};
-      PROJECTS.forEach((_, idx) => {
+      projects.forEach((_, idx) => {
         all[idx] = true;
       });
       setEnteredCards(all);
@@ -88,7 +92,7 @@ export function WorksSection(_props: WorksSectionProps) {
               className="profile-chapter-seal works-chapter-stamp"
             />
             <p className="font-mono-meta m-0 text-xs font-semibold tracking-[0.22em] text-[var(--ink-primary)] uppercase">
-              02 PROYEK
+              {copy.chapterLabel}
             </p>
             <span
               aria-hidden="true"
@@ -114,9 +118,9 @@ export function WorksSection(_props: WorksSectionProps) {
             aria-hidden="true"
             className="works-header-right font-mono-meta flex items-center gap-2 text-[10px] tracking-[0.2em] text-[var(--ink-secondary)]"
           >
-            <span className="hidden sm:inline">ARSIP</span>
+            <span className="hidden sm:inline">{copy.archiveLabel}</span>
             <span className="font-semibold text-[var(--ink-primary)]">
-              {String(PROJECTS.length).padStart(2, '0')} PROYEK
+              {String(projects.length).padStart(2, '0')} {copy.countSuffix}
             </span>
           </div>
 
@@ -131,7 +135,7 @@ export function WorksSection(_props: WorksSectionProps) {
         >
           <div>
             <p className="works-eyebrow-reveal font-mono-meta m-0 text-[10px] tracking-[0.24em] text-[var(--ink-secondary)] uppercase">
-              PORTOFOLIO PENGEMBANGAN &amp; SISTEM
+              {copy.eyebrow}
             </p>
             <h2 className="font-editorial m-0 mt-1.5 text-[clamp(2.35rem,4.8vw,3.85rem)] font-medium leading-[1.04] tracking-[-0.02em] text-[var(--ink-primary)]">
               <span className="split-mask">
@@ -140,20 +144,23 @@ export function WorksSection(_props: WorksSectionProps) {
                   data-entered={isVisible ? 'true' : 'false'}
                   style={{ '--stagger': '90ms' } as CSSProperties}
                 >
-                  Proyek <span className="italic font-normal">pilihan</span>
+                  {copy.headingLead}{' '}
+                  <span className="italic font-normal">{copy.headingItalic}</span>
                 </span>
               </span>
             </h2>
           </div>
 
           <p className="works-guide-reveal m-0 max-w-[40ch] text-sm leading-relaxed text-[var(--ink-secondary)] lg:text-right">
-            Arahkan kursor pada bingkai untuk membuka pintu geser <em>Fusuma</em> dan melihat pratinjau penuh setiap proyek.
+            {copy.guidePrefix}
+            <em>{copy.guideEm}</em>
+            {copy.guideSuffix}
           </p>
         </div>
 
         {/* Minimalist Japanese Fusuma Project Dossiers with Per-Card Karakuri Shōji Entrance Choreography */}
         <div className="mt-8 flex flex-col gap-7 sm:mt-10 sm:gap-8">
-          {PROJECTS.map((project, idx) => {
+          {projects.map((project, idx) => {
             const kanjiNum = DAIJI_NUMERALS[idx] ?? '壱';
             const isHighlighted = activeIndex === idx;
             const isCardEntered = Boolean(enteredCards[idx]);
@@ -329,7 +336,7 @@ export function WorksSection(_props: WorksSectionProps) {
                     {/* Footer: Tech Stack & Action Link / Private Badge */}
                     <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-4">
                       <ul
-                        aria-label={`Teknologi ${project.title}`}
+                        aria-label={copy.stackAria(project.title)}
                         className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0"
                       >
                         {project.stack.map((tech) => (
@@ -352,7 +359,7 @@ export function WorksSection(_props: WorksSectionProps) {
                         if (isPrivateProject) {
                           return (
                             <div
-                              aria-label={`Status akses ${project.title}: Project Private (Akses Internal)`}
+                              aria-label={copy.privateAria(project.title)}
                               className="hanga-private-plaque font-mono-meta inline-flex min-h-[46px] select-none items-center gap-2 px-3.5 text-[11px] font-semibold tracking-[0.14em] uppercase"
                             >
                               <span
@@ -360,7 +367,7 @@ export function WorksSection(_props: WorksSectionProps) {
                                 data-kanji="秘"
                                 className="hanga-private-seal"
                               />
-                              <span>Project Private</span>
+                              <span>{copy.privateLabel}</span>
                               <svg
                                 viewBox="0 0 16 16"
                                 fill="none"
@@ -390,7 +397,7 @@ export function WorksSection(_props: WorksSectionProps) {
                             href={rawUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            aria-label={`Buka project ${project.title}`}
+                            aria-label={copy.openAria(project.title)}
                             className="hanga-action-plaque font-mono-meta inline-flex min-h-[46px] items-center gap-2 px-4 text-[11px] font-semibold tracking-[0.14em] uppercase no-underline"
                           >
                             <span
@@ -398,7 +405,7 @@ export function WorksSection(_props: WorksSectionProps) {
                               data-kanji="開"
                               className="hanga-action-seal"
                             />
-                            <span>Buka Project</span>
+                            <span>{copy.openLabel}</span>
                             <ArrowUpRightIcon className="hanga-action-arrow h-3.5 w-3.5" />
                           </a>
                         );

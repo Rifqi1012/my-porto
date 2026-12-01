@@ -8,10 +8,13 @@ import { PreloaderCurtain } from './components/PreloaderCurtain';
 import { ProfileSection } from './components/ProfileSection';
 import { QuoteBand } from './components/QuoteBand';
 import { WorksSection } from './components/WorksSection';
+import { UI_COPY } from './data/translations';
+import { useLanguage } from './hooks/useLanguage';
 import { useTheme } from './hooks/useTheme';
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
+  const { language, toggleLanguage } = useLanguage();
   const [heroEntered, setHeroEntered] = useState(false);
 
   const handleRevealStart = useCallback(() => {
@@ -21,22 +24,27 @@ export function App() {
   return (
     <>
       <EditorialCursor />
-      <PreloaderCurtain onRevealStart={handleRevealStart} />
+      <PreloaderCurtain language={language} onRevealStart={handleRevealStart} />
 
       <a href="#main-content" className="skip-link">
-        Lewati ke konten utama
+        {UI_COPY[language].skipToMain}
       </a>
 
-      <GlassNav theme={theme} onToggleTheme={toggleTheme} />
+      <GlassNav
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        language={language}
+        onToggleLanguage={toggleLanguage}
+      />
 
       <main id="main-content" tabIndex={-1}>
-        <HeroSection entered={heroEntered} theme={theme} />
-        <ProfileSection theme={theme} />
-        <WorksSection />
-        <QuoteBand />
+        <HeroSection entered={heroEntered} theme={theme} language={language} />
+        <ProfileSection theme={theme} language={language} />
+        <WorksSection language={language} />
+        <QuoteBand language={language} />
       </main>
 
-      <ContactFooterSection />
+      <ContactFooterSection language={language} />
       {typeof window !== 'undefined' &&
       window.location.hostname !== '127.0.0.1' &&
       window.location.hostname !== 'localhost' ? (

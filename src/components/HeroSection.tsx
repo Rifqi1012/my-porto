@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { PROFILE } from '../data/portfolio';
+import { getProfile, UI_COPY } from '../data/translations';
+import type { LanguageCode } from '../hooks/useLanguage';
 import type { ThemeMode } from '../hooks/useTheme';
 import { preloadAndPinImage } from '../utils/assetCache';
 import { HeroJapaneseAccents } from './HeroJapaneseAccents';
@@ -7,6 +8,7 @@ import { HeroJapaneseAccents } from './HeroJapaneseAccents';
 interface HeroSectionProps {
   entered: boolean;
   theme: ThemeMode;
+  language: LanguageCode;
 }
 
 const TECH_PLAQUE_META: Record<string, { kanji: string; domain: string }> = {
@@ -20,7 +22,9 @@ const TECH_PLAQUE_META: Record<string, { kanji: string; domain: string }> = {
 
 const FALLBACK_KANJI = ['壱', '弐', '参', '肆', '伍', '陸', '漆', '捌'] as const;
 
-export function HeroSection({ entered, theme }: HeroSectionProps) {
+export function HeroSection({ entered, theme, language }: HeroSectionProps) {
+  const profile = getProfile(language);
+  const copy = UI_COPY[language].hero;
   const [scrollY, setScrollY] = useState(0);
   const [portraitHovered, setPortraitHovered] = useState(false);
   const [byobuDone, setByobuDone] = useState(false);
@@ -53,16 +57,16 @@ export function HeroSection({ entered, theme }: HeroSectionProps) {
     };
   }, []);
 
-  const wordmarkChars = Array.from(PROFILE.displayWordmark);
+  const wordmarkChars = Array.from(profile.displayWordmark);
   const wordmarkParallax = Math.round(scrollY * 0.14);
   const portraitParallax = Math.round(scrollY * -0.05);
-  const portraitSrc = theme === 'dark' ? PROFILE.heroVisual.darkSrc : PROFILE.heroVisual.src;
+  const portraitSrc = theme === 'dark' ? profile.heroVisual.darkSrc : profile.heroVisual.src;
 
   // Keep alternate-theme wireframe portrait pinned in global memory cache so Light <-> Dark transitions swap with zero blink.
   useEffect(() => {
-    const altSrc = theme === 'dark' ? PROFILE.heroVisual.src : PROFILE.heroVisual.darkSrc;
+    const altSrc = theme === 'dark' ? profile.heroVisual.src : profile.heroVisual.darkSrc;
     void preloadAndPinImage(altSrc);
-  }, [theme]);
+  }, [theme, profile.heroVisual.src, profile.heroVisual.darkSrc]);
 
   return (
     <section id="top" className="pt-3 pb-8 sm:pt-4 sm:pb-12">
@@ -79,7 +83,7 @@ export function HeroSection({ entered, theme }: HeroSectionProps) {
                 style={{ '--stagger': '120ms' } as CSSProperties}
                 className="hero-stagger font-mono-meta m-0 tracking-[0.22em] text-[var(--ink-secondary)]"
               >
-                {PROFILE.role}
+                {profile.role}
               </p>
 
               <p
@@ -87,7 +91,7 @@ export function HeroSection({ entered, theme }: HeroSectionProps) {
                 style={{ '--stagger': '180ms' } as CSSProperties}
                 className="hero-stagger font-editorial m-0 text-xl italic text-[var(--ink-primary)] sm:text-2xl"
               >
-                {PROFILE.locationDate}
+                {profile.locationDate}
               </p>
             </div>
 
@@ -100,7 +104,7 @@ export function HeroSection({ entered, theme }: HeroSectionProps) {
                 <h1
                   data-portrait-hovered={portraitHovered ? 'true' : 'false'}
                   className="hero-wordmark-focus font-editorial m-0 text-center text-[clamp(4.2rem,15.5vw,15rem)] font-medium leading-[0.86] tracking-[0.14em] text-[var(--ink-primary)] uppercase sm:tracking-[0.24em]"
-                  aria-label={`${PROFILE.name}, ${PROFILE.role}`}
+                  aria-label={`${profile.name}, ${profile.role}`}
                 >
                   {wordmarkChars.map((char, index) => {
                     const side =
@@ -354,7 +358,7 @@ export function HeroSection({ entered, theme }: HeroSectionProps) {
                     >
                       <img
                         src={portraitSrc}
-                        alt={PROFILE.heroVisual.alt}
+                        alt={profile.heroVisual.alt}
                         width={977}
                         height={741}
                         fetchPriority="high"
@@ -444,7 +448,7 @@ export function HeroSection({ entered, theme }: HeroSectionProps) {
           data-entered={entered ? 'true' : 'false'}
           style={{ '--stagger': '420ms' } as CSSProperties}
           className="hero-stagger tech-kifuda-rack relative pt-3 pb-4 sm:pt-4 sm:pb-5"
-          aria-label="Indeks teknologi utama"
+          aria-label={copy.techStackAria}
         >
           {/* Vertical timber joinery struts connecting the Hero frame bottom to the Tech Stack rack */}
           <span aria-hidden="true" className="tech-rack-strut tech-rack-strut-left" />
@@ -482,13 +486,13 @@ export function HeroSection({ entered, theme }: HeroSectionProps) {
               aria-hidden="true"
               className="font-mono-meta text-[10px] tracking-[0.2em] text-[var(--ink-secondary)]"
             >
-              [01 / {String(PROFILE.techStack.length).padStart(2, '0')} ARSENAL]
+              [01 / {String(profile.techStack.length).padStart(2, '0')} ARSENAL]
             </span>
           </div>
 
           {/* 6 Carved Japanese Ema / Kifuda Tech Plaques suspended from the rack */}
           <ul className="m-0 mt-2.5 grid list-none grid-cols-2 gap-2.5 p-0 sm:mt-3 sm:grid-cols-3 lg:grid-cols-6">
-            {PROFILE.techStack.map((item, idx) => {
+            {profile.techStack.map((item, idx) => {
               const meta = TECH_PLAQUE_META[item] ?? {
                 kanji: FALLBACK_KANJI[idx] ?? '技',
                 domain: 'CORE STACK',

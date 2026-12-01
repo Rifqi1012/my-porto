@@ -1,12 +1,19 @@
 import { useRef, type PointerEvent } from 'react';
-import { QUOTE } from '../data/portfolio';
+import { getQuote, UI_COPY } from '../data/translations';
+import type { LanguageCode } from '../hooks/useLanguage';
 import { useScrollProgress } from '../hooks/useScrollProgress';
 
-export function QuoteBand() {
+interface QuoteBandProps {
+  language: LanguageCode;
+}
+
+export function QuoteBand({ language }: QuoteBandProps) {
+  const quote = getQuote(language);
+  const copy = UI_COPY[language].quote;
   const sectionRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const progress = useScrollProgress(sectionRef);
-  const fullText = `${QUOTE.highlightText} ${QUOTE.mutedText}`;
+  const fullText = `${quote.highlightText} ${quote.mutedText}`;
   const words = fullText.split(' ');
 
   // Normalize scroll progress (0 -> 1) across the active viewing window so the Enso brush draws smoothly
@@ -41,7 +48,7 @@ export function QuoteBand() {
               className="quote-dark-chapter-seal"
             />
             <p className="font-mono-meta m-0 text-xs font-semibold tracking-[0.22em] text-[var(--band-dark-ink)] uppercase">
-              03 PRINSIP
+              {copy.chapterLabel}
             </p>
             <span
               aria-hidden="true"
@@ -199,7 +206,7 @@ export function QuoteBand() {
                 className="quote-eyebrow-line h-px w-7 bg-[var(--band-dark-control)] transition-all duration-500 group-hover:w-12 group-hover:bg-[var(--band-dark-ink)]"
               />
               <p className="font-mono-meta m-0 text-[10px] tracking-[0.28em] text-[var(--band-dark-muted)] uppercase transition-colors duration-300 group-hover:text-[var(--band-dark-ink)]">
-                {QUOTE.eyebrow}
+                {quote.eyebrow}
               </p>
               <span
                 aria-hidden="true"
@@ -261,7 +268,7 @@ export function QuoteBand() {
 
                 <div className="inline-flex items-center gap-2.5">
                   <span className="font-mono-meta text-[11px] font-semibold tracking-[0.24em] text-[var(--band-dark-muted)] uppercase transition-colors duration-300 group-hover:text-[var(--band-dark-ink)]">
-                    {QUOTE.attribution}
+                    {quote.attribution}
                   </span>
                   <span
                     aria-hidden="true"

@@ -3986,7 +3986,7 @@ a.contact-kifuda-tile:hover .contact-kifuda-seal {
   .nav-dock-wrapper[data-phase='to-bottom-4-unroll'],
   .nav-dock-wrapper[data-phase='bottom-idle'],
   .nav-dock-wrapper[data-phase='to-top-1-roll'] {
-    width: min(calc(100vw - 3rem), 48.5rem);
+    width: min(calc(100vw - 3rem), 52rem);
   }
 }
 
@@ -4518,8 +4518,9 @@ a.contact-kifuda-tile:hover .contact-kifuda-seal {
   transform: scaleX(1);
 }
 
-/* Right Andon Lantern Theme Switch & Mobile Mokuroku Trigger */
+/* Right Andon Lantern Theme Switch, Language Switch & Mobile Mokuroku Trigger */
 .andon-theme-switch,
+.andon-lang-switch,
 .andon-menu-trigger {
   position: relative;
   border: 1px solid var(--ink-primary);
@@ -4539,6 +4540,7 @@ a.contact-kifuda-tile:hover .contact-kifuda-seal {
 }
 
 .andon-theme-switch::before,
+.andon-lang-switch::before,
 .andon-menu-trigger::before {
   content: attr(data-kanji);
   display: inline-flex;
@@ -4558,13 +4560,22 @@ a.contact-kifuda-tile:hover .contact-kifuda-seal {
     color 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@media (max-width: 479px) {
+  .andon-lang-switch::before,
+  .andon-theme-switch::before {
+    display: none;
+  }
+}
+
 .andon-theme-switch:hover,
+.andon-lang-switch:hover,
 .andon-menu-trigger:hover {
   background-color: var(--ink-primary);
   color: var(--bg-canvas);
 }
 
 .andon-theme-switch:hover::before,
+.andon-lang-switch:hover::before,
 .andon-menu-trigger:hover::before {
   border-color: var(--bg-canvas);
   background-color: var(--bg-canvas);

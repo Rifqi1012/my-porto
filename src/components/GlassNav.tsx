@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { NAV_ITEMS, PROFILE } from '../data/portfolio';
+import { getNavItems, getProfile, UI_COPY } from '../data/translations';
 import { useGlassSpecular } from '../hooks/useGlassSpecular';
+import type { LanguageCode } from '../hooks/useLanguage';
 import type { ThemeMode } from '../hooks/useTheme';
 import { CloseIcon, MenuIcon, MoonIcon, SunIcon } from './Icons';
 
 interface GlassNavProps {
   theme: ThemeMode;
   onToggleTheme: (originEl?: HTMLElement | null) => void;
+  language: LanguageCode;
+  onToggleLanguage: () => void;
 }
 
 // Traditional Japanese Daiji (formal accounting/shrine numerals) for the 5 Kifuda talisman slips
@@ -24,7 +27,15 @@ type NavMorphPhase =
   | 'to-top-3-unroll'
   | 'to-top-4-gate';
 
-export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
+export function GlassNav({
+  theme,
+  onToggleTheme,
+  language,
+  onToggleLanguage,
+}: GlassNavProps) {
+  const navItems = getNavItems(language);
+  const profile = getProfile(language);
+  const copy = UI_COPY[language].nav;
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeId, setActiveId] = useState<string>('profil');
   const [docked, setDocked] = useState(false);
@@ -117,7 +128,7 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
 
     const updateActiveSection = () => {
       rafId = 0;
-      const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(
+      const sections = navItems.map((item) => document.getElementById(item.id)).filter(
         (el): el is HTMLElement => el !== null
       );
       if (sections.length === 0) return;
@@ -200,10 +211,10 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
     menuButtonRef.current?.focus();
   };
 
-  const themeLabel = theme === 'light' ? 'Aktifkan mode gelap' : 'Aktifkan mode terang';
-  const dockInitial = (PROFILE.displayWordmark || PROFILE.name).trim().charAt(0) || 'リ';
-  const activeNav = NAV_ITEMS.find((item) => item.id === activeId) ?? NAV_ITEMS[0];
-  const activeIndex = Math.max(0, NAV_ITEMS.findIndex((item) => item.id === activeId));
+  const themeLabel = theme === 'light' ? copy.switchToDark : copy.switchToLight;
+  const dockInitial = (profile.displayWordmark || profile.name).trim().charAt(0) || 'リ';
+  const activeNav = navItems.find((item) => item.id === activeId) ?? navItems[0];
+  const activeIndex = Math.max(0, navItems.findIndex((item) => item.id === activeId));
   // Swap internal content between full top rail and compact bottom scroll only while the gate shutter is closed
   const compactScrollLayout =
     morphPhase === 'to-bottom-3-move' ||
@@ -265,11 +276,11 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
             {/* Left Anchor: Carved Japanese Hanko Stamp Seal + Editorial Signature & Vertical Mokuroku Stamp */}
             <a
               href="#top"
-              aria-label={`Kembali ke atas, ${PROFILE.signature}`}
+              aria-label={copy.backToTop(profile.signature)}
               className={`dock-item noren-brand-seal group inline-flex min-h-[46px] items-center no-underline transition-colors ${
                 compactScrollLayout
                   ? 'w-[46px] shrink-0 justify-center'
-                  : 'min-w-0 max-w-[12.5rem] gap-2.5 px-1.5 sm:max-w-none sm:gap-3'
+                  : 'min-w-0 max-w-[10.5rem] gap-2 px-1 sm:max-w-none sm:gap-3 sm:px-1.5'
               }`}
             >
               <span
@@ -284,7 +295,7 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
                     MOKUROKU // 2026
                   </span>
                   <span className="font-editorial truncate text-base italic font-semibold tracking-tight text-[var(--ink-primary)] transition-opacity group-hover:opacity-75 sm:text-xl">
-                    {PROFILE.signature}
+                    {profile.signature}
                   </span>
                 </span>
               ) : null}
@@ -302,7 +313,7 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
             {compactScrollLayout ? (
               <span
                 data-kanji={DAIJI_NUMERALS[activeIndex] ?? '壱'}
-                className="noren-mobile-active font-mono-meta truncate text-[11px] font-medium text-[var(--ink-primary)] lg:hidden"
+                className="noren-mobile-active font-mono-meta min-w-0 truncate text-[11px] font-medium text-[var(--ink-primary)] lg:hidden"
               >
                 {activeNav.index} {activeNav.label}
               </span>
@@ -310,12 +321,12 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
 
             {/* Desktop Center: Hanging Japanese Kifuda / Noren Talisman Slips */}
             <nav
-              aria-label="Navigasi utama"
+              aria-label={copy.mainNavAria}
               className={`noren-kifuda-rail hidden items-stretch lg:flex ${
                 compactScrollLayout ? 'gap-1.5' : 'gap-2'
               }`}
             >
-              {NAV_ITEMS.map((item, idx) => {
+              {navItems.map((item, idx) => {
                 const isActive = activeId === item.id;
                 const kanji = DAIJI_NUMERALS[idx] ?? '壱';
                 return (
@@ -360,22 +371,35 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
               })}
             </nav>
 
-            {/* Right Controls: Andon Lantern Theme Switch + Mobile Mokuroku Talisman Drawer Trigger */}
+            {/* Right Controls: Language Switch (EN/ID) + Andon Lantern Theme Switch + Mobile Mokuroku Trigger */}
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={onToggleLanguage}
+                aria-label={copy.switchLangAria}
+                data-lang-toggle="true"
+                data-kanji="語"
+                className="dock-item andon-lang-switch inline-flex min-h-[46px] min-w-[46px] items-center justify-center gap-1.5 px-2.5 text-xs font-semibold text-[var(--ink-primary)] sm:px-3"
+              >
+                <span className="font-mono-meta text-[11px] tracking-[0.12em]">
+                  {copy.langShort}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={(event) => onToggleTheme(event.currentTarget)}
                 aria-label={themeLabel}
                 aria-pressed={theme === 'dark'}
                 data-kanji={theme === 'light' ? '夜' : '昼'}
-                className="dock-item andon-theme-switch inline-flex min-h-[46px] min-w-[46px] items-center justify-center gap-2 px-3 text-xs font-medium text-[var(--ink-primary)]"
+                className="dock-item andon-theme-switch inline-flex min-h-[46px] min-w-[46px] items-center justify-center gap-2 px-2.5 text-xs font-medium text-[var(--ink-primary)] sm:px-3"
               >
                 <span key={theme} className="theme-icon-swap">
                   {theme === 'light' ? <MoonIcon /> : <SunIcon />}
                 </span>
                 {!compactScrollLayout ? (
                   <span className="font-mono-meta hidden text-[11px] tracking-[0.12em] sm:inline">
-                    {theme === 'light' ? 'Gelap' : 'Terang'}
+                    {theme === 'light' ? copy.darkText : copy.lightText}
                   </span>
                 ) : null}
               </button>
@@ -387,10 +411,10 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
                 aria-expanded={menuOpen}
                 aria-controls="mobile-nav-panel"
                 data-kanji={menuOpen ? '閉' : '目'}
-                className="dock-item andon-menu-trigger inline-flex min-h-[46px] items-center gap-2 px-3 text-sm font-medium text-[var(--ink-primary)] lg:hidden"
+                className="dock-item andon-menu-trigger inline-flex min-h-[46px] items-center gap-2 px-2.5 text-sm font-medium text-[var(--ink-primary)] sm:px-3 lg:hidden"
               >
                 {menuOpen ? <CloseIcon /> : <MenuIcon />}
-                <span>{menuOpen ? 'Tutup' : 'Menu'}</span>
+                <span>{menuOpen ? copy.menuOpen : copy.menuClosed}</span>
               </button>
             </div>
           </div>
@@ -402,7 +426,7 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
             id="mobile-nav-panel"
             ref={menuPanelRef}
             role="dialog"
-            aria-label="Menu navigasi"
+            aria-label={copy.mobileDialogAria}
             className={`noren-mobile-drawer surface-card absolute inset-x-0 p-3.5 shadow-xl lg:hidden ${
               docked ? 'bottom-full mb-3' : 'top-full mt-2.5'
             }`}
@@ -412,7 +436,7 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
               className="mb-2.5 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2"
             >
               <span className="font-mono-meta text-[10px] tracking-[0.24em] text-[var(--ink-secondary)]">
-                [MOKUROKU // INDEKS]
+                {copy.mobileIndexLabel}
               </span>
               <span
                 data-kanji="目録"
@@ -420,8 +444,8 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
               />
             </div>
 
-            <nav aria-label="Navigasi mobile" className="grid grid-cols-1 gap-1.5">
-              {NAV_ITEMS.map((item, idx) => {
+            <nav aria-label={copy.mobileNavAria} className="grid grid-cols-1 gap-1.5">
+              {navItems.map((item, idx) => {
                 const isActive = activeId === item.id;
                 const kanji = DAIJI_NUMERALS[idx] ?? '壱';
                 return (
@@ -455,7 +479,7 @@ export function GlassNav({ theme, onToggleTheme }: GlassNavProps) {
                     </span>
                     {isActive ? (
                       <span className="font-mono-meta text-[11px] tracking-[0.16em] text-[var(--bg-canvas)]">
-                        [AKTIF]
+                        {copy.activeBadge}
                       </span>
                     ) : null}
                   </a>

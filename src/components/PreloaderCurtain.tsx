@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PROFILE } from '../data/portfolio';
+import { UI_COPY } from '../data/translations';
+import type { LanguageCode } from '../hooks/useLanguage';
 import {
   buildAssetManifest,
   isAssetCacheWarm,
@@ -8,6 +10,7 @@ import {
 } from '../utils/assetCache';
 
 interface PreloaderCurtainProps {
+  language: LanguageCode;
   onRevealStart: () => void;
 }
 
@@ -258,7 +261,8 @@ function ShojiDoorLattice({ side, phase }: { side: 'left' | 'right'; phase: Gate
   );
 }
 
-export function PreloaderCurtain({ onRevealStart }: PreloaderCurtainProps) {
+export function PreloaderCurtain({ language, onRevealStart }: PreloaderCurtainProps) {
+  const copy = UI_COPY[language].preloader;
   const [progress, setProgress] = useState(0);
   const [loadedStats, setLoadedStats] = useState<{
     loaded: number;
@@ -269,7 +273,7 @@ export function PreloaderCurtain({ onRevealStart }: PreloaderCurtainProps) {
     return {
       loaded: 0,
       total: manifest.length + 2,
-      currentLabel: 'MEMUAT ASET...',
+      currentLabel: UI_COPY[language].preloader.loadingAssets,
     };
   });
   const [phase, setPhase] = useState<GatePhase>(() => {
@@ -315,7 +319,7 @@ export function PreloaderCurtain({ onRevealStart }: PreloaderCurtainProps) {
         ? document.fonts.ready.catch(() => undefined)
         : Promise.resolve()
     ).then(() => {
-      markTaskDone('TIPOGRAFI & FONT');
+      markTaskDone(copy.fontsLabel);
     });
 
     // 3. Wait for document / window load state
@@ -326,7 +330,7 @@ export function PreloaderCurtain({ onRevealStart }: PreloaderCurtainProps) {
         window.addEventListener('load', () => resolve(), { once: true });
       }
     }).then(() => {
-      markTaskDone('DOKUMEN UTAMA');
+      markTaskDone(copy.documentLabel);
     });
 
     // Wait for all real assets to download & decode (with an 8s safety timeout so a stalled third-party request never hangs forever)
@@ -347,7 +351,7 @@ export function PreloaderCurtain({ onRevealStart }: PreloaderCurtainProps) {
       setLoadedStats({
         loaded: totalTasks,
         total: totalTasks,
-        currentLabel: 'SIAP // 準備完了',
+        currentLabel: copy.readyLabel,
       });
     });
 
@@ -415,7 +419,7 @@ export function PreloaderCurtain({ onRevealStart }: PreloaderCurtainProps) {
 
   return (
     <div
-      aria-label="Memuat portofolio"
+      aria-label={copy.ariaLabel}
       data-phase={phase}
       className={`fixed inset-0 z-50 overflow-hidden ${
         phase === 'gate-open' ? 'pointer-events-none' : ''
@@ -526,7 +530,7 @@ export function PreloaderCurtain({ onRevealStart }: PreloaderCurtainProps) {
               [JUNBI // 準備中]
             </span>
             <span className="font-mono-meta text-[9px] tracking-[0.2em] text-[var(--ink-secondary)]">
-              ASET {String(loadedStats.loaded).padStart(2, '0')} /{' '}
+              {copy.assetCounter} {String(loadedStats.loaded).padStart(2, '0')} /{' '}
               {String(loadedStats.total).padStart(2, '0')}
             </span>
           </div>
@@ -561,7 +565,7 @@ export function PreloaderCurtain({ onRevealStart }: PreloaderCurtainProps) {
           >
             略
           </span>
-          <span>Lewati</span>
+          <span>{copy.skip}</span>
         </button>
       </div>
     </div>

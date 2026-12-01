@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Portofolio editorial minimalis modern dengan aksen Liquid Glass, profil, karya pilihan, galeri, dan kontak langsung."
+      content="Minimalist Japanese-inspired editorial portfolio of Rifqi Muhammad Hamzah, Full-Stack Web Developer."
     />
-    <title>Rifqi | Portofolio</title>
+    <title>Rifqi | Portfolio</title>
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,17 +16,25 @@
       rel="stylesheet"
     />
     <script>
-      // Apply persisted or system theme before first paint to prevent a light/dark flash.
+      // Apply persisted theme and language (default English) before first paint.
       (function () {
         try {
-          var saved = localStorage.getItem('portfolio-theme');
+          var savedTheme = localStorage.getItem('portfolio-theme');
           var theme =
-            saved === 'dark' || saved === 'light'
-              ? saved
+            savedTheme === 'dark' || savedTheme === 'light'
+              ? savedTheme
               : 'light';
           document.documentElement.dataset.theme = theme;
+
+          var savedLang = localStorage.getItem('portfolio-lang');
+          var lang = savedLang === 'id' ? 'id' : 'en';
+          document.documentElement.lang = lang;
+          if (lang === 'id') {
+            document.title = 'Rifqi | Portofolio';
+          }
         } catch (e) {
           document.documentElement.dataset.theme = 'light';
+          document.documentElement.lang = 'en';
         }
       })();
     </script>
